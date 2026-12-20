@@ -812,12 +812,20 @@ export default function Home() {
                                     </>
                                 )}
 
-                                <PremiumButton
-                                    title="Dashboard"
-                                    variant="primary"
-                                    onPress={() => router.push('/dashboard')}
-                                    style={styles.secondaryButton}
-                                />
+                                <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
+                                    <PremiumButton
+                                        title="My Progress"
+                                        variant="primary"
+                                        onPress={() => router.push(user ? '/dashboard' : '/(auth)/login')}
+                                        style={[styles.secondaryButton, { flex: 1 }]}
+                                    />
+                                    <PremiumButton
+                                        title="Share"
+                                        variant="outline"
+                                        onPress={() => router.push(user ? '/share' : '/(auth)/login')}
+                                        style={[styles.secondaryButton, { flex: 1 }]}
+                                    />
+                                </View>
                             </View>
 
                             {isCompleted && biofeedbackSummary && (

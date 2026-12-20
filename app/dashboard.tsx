@@ -7,18 +7,13 @@ import { Button } from '../components/Button';
 import { PremiumButton } from '../components/PremiumButton';
 import { ProFeatureLock } from '../components/ProFeatureLock';
 import { useBePractice } from '../hooks/useBePractice';
-import { useSettings } from '../contexts/SettingsContext';
-import { useBeBuddy } from '../hooks/useBeBuddy';
 import { LotusBloomMap } from '../components/LotusBloomMap';
-import { BuddyBoard } from '../components/BuddyBoard';
 import { TrendChart } from '../components/TrendChart';
-import { GuideSection } from '../components/GuideSection';
 import { useUserRole } from '../hooks/useBeGuide';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useRouter } from 'expo-router';
-import { usePurchase } from '../contexts/PurchaseContext';
-import { Users, Trophy, Camera, Share2, Instagram, Facebook, Settings as SettingsIcon, BookOpen, LineChart, GraduationCap } from 'lucide-react-native';
+import { Users, Trophy, Camera, Settings as SettingsIcon, BookOpen, LineChart, GraduationCap } from 'lucide-react-native';
 import { TrendCards } from '../components/TrendCards';
 import { RollupCards } from '../components/RollupCards';
 import { useLegacySessionsMigration } from '../hooks/useLegacySessionsMigration';
@@ -32,10 +27,7 @@ import { showAlert } from '../lib/showAlert';
 export default function Dashboard() {
     const { user } = useAuth();
     const { stats, loading: practiceLoading, startNewPractice, completeStageAndAdvance } = useBePractice();
-    const { buddyState, buddyStats, rematchBuddy, endBuddy } = useBeBuddy();
     const role = useUserRole();
-    const { isPro } = usePurchase();
-    const { socialLinks } = useSettings();
 
     const router = useRouter();
     const [uploading, setUploading] = useState(false);
@@ -83,35 +75,6 @@ export default function Dashboard() {
         }
     };
 
-    const handleShare = async (platform: 'tiktok' | 'facebook' | 'instagram') => {
-        // If the user has linked a specific profile, try to open that.
-        // Otherwise, use the primitive system share for general sharing.
-
-        try {
-            const message = `I'm on Day ${stats?.dayOfPractice || 1} of my 21-day breathing journey with BE333! Pause. Breathe. Join me.`;
-            let url = '';
-
-            // Check if user linked their profile (Deep linking logic can be complex, these are basic web fallbacks)
-            if (platform === 'tiktok' && socialLinks?.tiktok) {
-                // Just open the app or their profile if linked? 
-                // Usually "sharing" means posting. But user said "link Ticktock... to share progress". 
-                // If they want to POST, we usually need the system share sheet or specific SDKs.
-                // For now, I'll default to the system share sheet but maybe PREP the clipboard?
-                await Share.share({ message });
-                return;
-            }
-
-            // Default behavior: specific intents if possible, else standard Share
-            await Share.share({
-                message: message,
-                title: 'My BE333 Journey'
-            });
-
-        } catch (error: unknown) {
-            Alert.alert('Sharing Error', error instanceof Error ? error.message : 'Could not share');
-        }
-    };
-
     async function handleSignOut() {
         try {
             await signOut(auth);
@@ -134,7 +97,7 @@ export default function Dashboard() {
         <View style={styles.wrapper}>
             <ScrollView contentContainerStyle={styles.container}>
                 <View style={styles.headerRow}>
-                    <Text style={styles.headerTitle}>Practice Playground</Text>
+                    <Text style={styles.headerTitle}>Practice Progress</Text>
                     <TouchableOpacity onPress={() => router.push('/settings')} style={styles.headerSettingsBtn}>
                         <SettingsIcon size={24} color={Colors.textSecondary} />
                     </TouchableOpacity>
@@ -155,19 +118,6 @@ export default function Dashboard() {
                         </View>
                     </TouchableOpacity>
                     <Text style={styles.userName}>{user?.displayName || 'Breather'}</Text>
-
-                    <View style={styles.shareRow}>
-                        <TouchableOpacity onPress={() => handleShare('tiktok')} style={[styles.shareBtn, { backgroundColor: '#000' }]}>
-                            <Text style={styles.shareBtnText}>TikTok</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() => handleShare('facebook')} style={[styles.shareBtn, { backgroundColor: '#1877F2' }]}>
-                            <Facebook size={16} color="#FFF" />
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() => handleShare('instagram')} style={[styles.shareBtn, { backgroundColor: '#E1306C' }]}>
-                            <Instagram size={16} color="#FFF" />
-                        </TouchableOpacity>
-                    </View>
-                    <Text style={styles.shareHint}>Share your progress for accountability!</Text>
                 </View>
 
                 {/* 1. Golden Lotus Showcase */}
@@ -199,18 +149,18 @@ export default function Dashboard() {
 
                     <TouchableOpacity
                         style={styles.guideNav}
-                        onPress={() => router.push('/my-work')}
-                    >
-                        <BookOpen size={16} color="#FFD700" />
-                        <Text style={styles.guideNavText}>Open My Work</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={styles.guideNav}
                         onPress={() => router.push('/history')}
                     >
                         <LineChart size={16} color="#FFD700" />
                         <Text style={styles.guideNavText}>View History</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={styles.guideNav}
+                        onPress={() => router.push('/my-work')}
+                    >
+                        <BookOpen size={16} color="#FFD700" />
+                        <Text style={styles.guideNavText}>Open My Work</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -250,33 +200,7 @@ export default function Dashboard() {
                     )}
                 </View>
 
-                {/* Awards / Trophy Case */}
-                <View style={styles.section}>
-                    <View style={styles.sectionHeaderRow}>
-                        <Trophy size={18} color="#FFD700" />
-                        <Text style={styles.sectionTitle}>Trophy Case</Text>
-                    </View>
-
-                    {/* 3D Shelf container */}
-                    <View style={styles.trophyCaseContainer}>
-                        <View style={styles.shelfLevel}>
-                            {/* Placeholder trophies - User will describe later */}
-                            <Text style={{ color: 'rgba(255,255,255,0.3)', fontStyle: 'italic', fontSize: 12 }}>
-                                Empty Shelf
-                            </Text>
-                        </View>
-                        <View style={styles.shelfShadow} />
-
-                        <View style={styles.shelfLevel}>
-                            <Text style={{ color: 'rgba(255,255,255,0.3)', fontStyle: 'italic', fontSize: 12 }}>
-                                Empty Shelf
-                            </Text>
-                        </View>
-                        <View style={styles.shelfShadow} />
-                    </View>
-                </View>
-
-                {/* 2. Trends Section */}
+                {/* 2. Recent Flow — the last few days, pause by pause */}
                 <View style={styles.section}>
                     <TrendChart
                         currentPauses={stats.currentPauses}
@@ -284,62 +208,45 @@ export default function Dashboard() {
                     />
                 </View>
 
-                {/* 2b. Week / month rollups — numeric summary */}
+                {/* 3. This Week & Month — totals */}
                 <View style={styles.section}>
                     <RollupCards />
                 </View>
 
-                {/* 2c. Longer-arc trends (HR, HRV, EMA mood) */}
+                {/* 4. Longer-arc trends (HR, HRV, EMA mood) */}
                 <View style={styles.section}>
                     <TrendCards />
                 </View>
 
-                {/* 3. Challenge Section */}
+                {/* 5. Awards / Trophy Case */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeaderRow}>
-                        <Trophy size={20} color="#FFD700" />
-                        <Text style={styles.sectionTitle}>Challenge Level</Text>
+                        <Trophy size={18} color="#FFD700" />
+                        <Text style={styles.sectionTitle}>Trophy Case</Text>
                     </View>
-
-                    {buddyState && buddyState.active ? (
-                        <View>
-                            <BuddyBoard
-                                myPetals={stats.bloomDays}
-                                buddyPetals={buddyStats?.bloomDays || 0}
-                                challengeState={{
-                                    ...buddyState,
-                                    myMissedSessions: stats.streakBreaksUsed
-                                }}
-                                buddyName={buddyState.buddyName}
-                                onRematch={rematchBuddy}
-                                onEndBuddy={endBuddy}
-                            />
-                            <View style={styles.challengeStats}>
-                                <Text style={styles.statLine}>Current Streak: <Text style={{ fontWeight: 'bold', color: Colors.primary }}>{stats.streakBreaksUsed === 0 ? 'Perfect' : 'Active'}</Text></Text>
-                            </View>
-                        </View>
-                    ) : (
-                        <View style={styles.inviteCard}>
-                            <Users size={32} color={Colors.textSecondary} style={{ marginBottom: 10 }} />
-                            <Text style={styles.inviteTitle}>Buddy Challenge</Text>
-                            <Text style={styles.inviteText}>
-                                Accountability doubles your success rate. Invite a friend to a 21-Day connection.
+                    <View style={styles.trophyCaseContainer}>
+                        <View style={styles.shelfLevel}>
+                            <Text style={{ color: 'rgba(255,255,255,0.3)', fontStyle: 'italic', fontSize: 12 }}>
+                                Empty Shelf
                             </Text>
-                            <PremiumButton
-                                title="Invite a Friend"
-                                onPress={() => router.push('/social/invite')}
-                                variant="outline"
-                                style={{ marginTop: 10, width: '100%' }}
-                            />
-                            <Text style={styles.pendingText}>0 Pending Invites</Text>
                         </View>
-                    )}
+                        <View style={styles.shelfShadow} />
+                        <View style={styles.shelfLevel}>
+                            <Text style={{ color: 'rgba(255,255,255,0.3)', fontStyle: 'italic', fontSize: 12 }}>
+                                Empty Shelf
+                            </Text>
+                        </View>
+                        <View style={styles.shelfShadow} />
+                    </View>
                 </View>
 
-                {/* 4. Guide Section */}
-                <View style={styles.section}>
-                    <GuideSection />
-                </View>
+                {/* Sharing, buddy challenge and therapist sharing now live on /share */}
+                <PremiumButton
+                    title="Share · Buddy · Therapist"
+                    onPress={() => router.push('/share')}
+                    variant="outline"
+                    style={{ marginBottom: 15 }}
+                />
 
                 {/* Footer Actions */}
                 <PremiumButton
