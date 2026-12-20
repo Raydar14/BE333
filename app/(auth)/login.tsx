@@ -7,6 +7,7 @@ import { auth } from '../../lib/firebase';
 import { Colors } from '../../constants/Colors';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
+import { PasswordInput } from '../../components/PasswordInput';
 import { FormMessage, FormMessageState } from '../../components/FormMessage';
 import { useProtectedRoute } from '../../hooks/useProtectedRoute';
 import { friendlyAuthError } from '../../lib/authErrors';
@@ -213,11 +214,10 @@ export default function Login() {
                                 autoCapitalize="none"
                                 icon={Mail}
                             />
-                            <Input
+                            <PasswordInput
                                 placeholder="Password"
                                 value={password}
                                 onChangeText={setPassword}
-                                secureTextEntry
                                 icon={Lock}
                             />
                             <Button
