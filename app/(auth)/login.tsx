@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Image, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Mail, Lock, Phone, KeyRound } from 'lucide-react-native';
-import { signInWithEmailAndPassword, signInWithPhoneNumber, RecaptchaVerifier, ConfirmationResult } from 'firebase/auth';
+import { Mail, Lock, Phone, KeyRound, Sparkles } from 'lucide-react-native';
+import { signInWithEmailAndPassword, signInWithPhoneNumber, RecaptchaVerifier, ConfirmationResult, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { Colors } from '../../constants/Colors';
 import { Button } from '../../components/Button';
@@ -20,7 +20,7 @@ declare global {
 
 export default function Login() {
     useProtectedRoute();
-    const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
+    const [authMethod, setAuthMethod] = useState<'email' | 'phone' | 'magic'>('email');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [formMessage, setFormMessage] = useState<FormMessageState | null>(null);
@@ -47,6 +47,95 @@ export default function Login() {
             }
         }
     }, [authMethod]);
+
+    // Magic-link landing: when the user clicks the email link, Firebase
+    // bounces them back here with a special URL. Detect it, read the
+    // email they used from localStorage (we stashed it when sending),
+    // and complete the sign-in. Runs once on mount.
+    useEffect(() => {
+        if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+        if (!isSignInWithEmailLink(auth, window.location.href)) return;
+
+        (async () => {
+            setLoading(true);
+            try {
+                let storedEmail = window.localStorage.getItem('be333.magicLinkEmail');
+                if (!storedEmail) {
+                    // Rare case: user opened the link on a different device /
+                    // browser than the one that requested it. Prompt for the
+                    // email so sign-in can still complete.
+                    storedEmail = window.prompt(
+                        'Confirm the email you used to request the sign-in link:'
+                    ) ?? '';
+                }
+                if (!storedEmail) {
+                    setFormMessage({
+                        type: 'error',
+                        title: 'Sign-in link',
+                        message: "We couldn't confirm your email. Request a new link and try again on the same device.",
+                    });
+                    return;
+                }
+                await signInWithEmailLink(auth, storedEmail, window.location.href);
+                window.localStorage.removeItem('be333.magicLinkEmail');
+                router.replace('/');
+            } catch (error: unknown) {
+                const { title, message } = friendlyAuthError(error);
+                setFormMessage({ type: 'error', title, message });
+            } finally {
+                setLoading(false);
+            }
+        })();
+        // Only on mount; subsequent clicks re-render without this running.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    async function sendMagicLink() {
+        setFormMessage(null);
+        if (!email) {
+            setFormMessage({
+                type: 'error',
+                message: 'Enter your email above first.',
+            });
+            return;
+        }
+
+        setLoading(true);
+        try {
+            // Continue URL points at whichever hostname the user is on
+            // right now, so the round trip lands in the same browser.
+            // Firebase requires this URL's domain to be in the Auth
+            // Authorized Domains list — be333.app, be333ag.web.app, and
+            // be333ag.firebaseapp.com are all configured there.
+            const continueUrl =
+                Platform.OS === 'web' && typeof window !== 'undefined'
+                    ? `${window.location.origin}/login`
+                    : 'https://be333.app/login';
+
+            await sendSignInLinkToEmail(auth, email, {
+                url: continueUrl,
+                handleCodeInApp: true,
+            });
+
+            if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                // Stash the email so the landing effect can complete sign-in
+                // without asking the user to type it again.
+                window.localStorage.setItem('be333.magicLinkEmail', email);
+            }
+
+            setFormMessage({
+                type: 'success',
+                title: 'Check your email',
+                message:
+                    "We sent you a sign-in link. Click it from the same device to finish signing in. (Check spam if you don't see it in a minute.)",
+            });
+        } catch (error: unknown) {
+            const { title, message } = friendlyAuthError(error);
+            setFormMessage({ type: 'error', title, message });
+        } finally {
+            setLoading(false);
+        }
+    }
 
     async function signInWithEmail() {
         setFormMessage(null);
@@ -198,6 +287,12 @@ export default function Login() {
                             <Text style={[styles.tabText, authMethod === 'email' && styles.activeTabText]}>Email</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
+                            style={[styles.tab, authMethod === 'magic' && styles.activeTab]}
+                            onPress={() => setAuthMethod('magic')}
+                        >
+                            <Text style={[styles.tabText, authMethod === 'magic' && styles.activeTabText]}>Magic Link</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
                             style={[styles.tab, authMethod === 'phone' && styles.activeTab]}
                             onPress={() => setAuthMethod('phone')}
                         >
@@ -232,6 +327,27 @@ export default function Login() {
                             >
                                 <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
                             </TouchableOpacity>
+                        </>
+                    ) : authMethod === 'magic' ? (
+                        <>
+                            <Input
+                                placeholder="Email"
+                                value={email}
+                                onChangeText={setEmail}
+                                autoCapitalize="none"
+                                keyboardType="email-address"
+                                icon={Mail}
+                            />
+                            <Text style={styles.infoText}>
+                                No password needed. We'll email you a link — tap it from the same device you asked for it on to sign in.
+                            </Text>
+                            <Button
+                                title="Email me a sign-in link"
+                                onPress={sendMagicLink}
+                                loading={loading}
+                                style={styles.button}
+                                icon={Sparkles}
+                            />
                         </>
                     ) : (
                         <>

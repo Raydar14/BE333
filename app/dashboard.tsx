@@ -27,6 +27,7 @@ import { Share, Alert, ActivityIndicator, Linking } from 'react-native';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { updateProfile } from 'firebase/auth';
 import { storage } from '../lib/firebase';
+import { showAlert } from '../lib/showAlert';
 
 export default function Dashboard() {
     const { user } = useAuth();
@@ -68,10 +69,10 @@ export default function Dashboard() {
                     // Force refresh or just let AuthContext eventually catch up (it might need a reload)
                     // We can manually update the current user object if needed, but context user usually updates on reload.
                     // Ideally we'd have a setUser in context, but for now this persists it.
-                    Alert.alert("Success", "Profile picture updated!");
+                    showAlert({ title: 'Success', message: 'Profile picture updated!' });
                 } catch (e: unknown) {
                     console.error('Upload failed', e);
-                    Alert.alert('Error', 'Failed to upload image: ' + (e instanceof Error ? e.message : String(e)));
+                    showAlert({ title: 'Error', message: 'Failed to upload image: ' + (e instanceof Error ? e.message : String(e)) });
                 } finally {
                     setUploading(false);
                 }
