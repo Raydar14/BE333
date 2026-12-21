@@ -57,3 +57,6 @@ firebase-debug.*.log
 
 expo-env.d.ts
 # @end expo-cli
+
+# Firebase CI deploy token (secret)
+.firebase-token
