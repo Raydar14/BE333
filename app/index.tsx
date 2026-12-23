@@ -25,7 +25,6 @@ import { getRandomPrompt } from '../content/selfCompassionPrompts';
 import { BellService } from '../services/BellService';
 import { startNatureLoop, stopNatureLoop } from '../services/AmbientAudioService';
 import { EMACheckIn } from '../components/EMACheckIn';
-import { BE333Logo } from '../components/BE333Logo';
 
 import { BiofeedbackSummary } from '../components/BiofeedbackSummary';
 import { DeviceScanner } from '../components/DeviceScanner';
@@ -518,13 +517,19 @@ export default function Home() {
                             <LetterCard onEdit={() => router.push('/settings')} />
                         )}
 
-                        {/* Logo Area */}
+                        {/* Logo Area — lotus on top, tagline + brand below */}
                         <View style={styles.logoContainer}>
+                            <Image
+                                source={require('../assets/images/golden_lotus.png')}
+                                style={styles.lotusTop}
+                                resizeMode="contain"
+                            />
                             <View style={styles.taglineContainer}>
-                                <Text style={styles.taglineText}>Pause.</Text>
-                                <Text style={styles.taglineText}>Breathe.</Text>
+                                <Text style={styles.taglineText}>Pause. Breathe. BE333</Text>
                             </View>
-                            <BE333Logo width={300} height={300} style={styles.logoMain} />
+                            <Text style={styles.noteText}>
+                                A 3-minute pause, 3 times a day, for 3 weeks.
+                            </Text>
                         </View>
 
                         {/* Breathing Leaves (Background) */}
@@ -599,7 +604,7 @@ export default function Home() {
                                     {/* Promo Text (3 mins line) */}
                                     {!isCompleted && !isActive && (
                                         <View style={styles.promoTextContainer}>
-                                            <Text style={styles.promoText}><Text style={styles.promoGold}>3</Text>MINS<Text style={styles.promoX}>×</Text><Text style={styles.promoGold}>3</Text><Text style={styles.promoX}>×</Text>sDAY<Text style={styles.promoX}>×</Text><Text style={styles.promoGold}>3</Text>WKS</Text>
+                                            <Text style={styles.promoText}><Text style={styles.promoGold}>3</Text>MINS<Text style={styles.promoX}>×</Text><Text style={styles.promoGold}>3</Text>x<Text style={styles.promoX}>DAY</Text><Text style={styles.promoX}>×</Text><Text style={styles.promoGold}>3</Text>WKS</Text>
                                         </View>
                                     )}
 
@@ -664,7 +669,7 @@ export default function Home() {
                                             </TouchableOpacity>
                                         ) : (
                                             <ShimmerButton
-                                                title={isBonusSession ? "Begin Bonus Session" : `Begin ${durationInMinutes}-Minute Practice`}
+                                                title={isBonusSession ? "Begin Bonus Session" : `Start ${durationInMinutes}-Minute Timer`}
                                                 onPress={toggleTimer}
                                                 style={{
                                                     minWidth: 260,
@@ -903,15 +908,29 @@ const styles = StyleSheet.create({
     },
     taglineText: {
         color: '#FFD700',
-        fontSize: 32,
+        fontSize: 26,
         fontWeight: 'bold',
         fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
         letterSpacing: 2,
-        lineHeight: 38,
+        lineHeight: 32,
+        textAlign: 'center',
         textShadowColor: '#004d40',
         textShadowOffset: { width: 1, height: 1 },
         textShadowRadius: 1,
         elevation: 8,
+    },
+    lotusTop: {
+        width: 180,
+        height: 180,
+        marginBottom: 6,
+    },
+    noteText: {
+        color: 'rgba(255,255,255,0.75)',
+        fontSize: 13,
+        fontStyle: 'italic',
+        textAlign: 'center',
+        marginTop: 6,
+        marginBottom: 4,
     },
     timerContainer: {
         alignItems: 'center',
